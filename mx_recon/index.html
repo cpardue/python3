@@ -106,8 +106,8 @@ const DOH_PROVIDERS = {
   cloudflare: {
     name: "Cloudflare",
     url: "https://cloudflare-dns.com/dns-query",
-    method: "POST",
-    headers: {"Content-Type": "application/dns-json"}
+    method: "GET",
+    headers: {"Accept": "application/dns-json"}
   },
   google: {
     name: "Google",
@@ -117,8 +117,8 @@ const DOH_PROVIDERS = {
   quad9: {
     name: "Quad9",
     url: "https://dns.quad9.net:5053/dns-query",
-    method: "POST",
-    headers: {"Content-Type": "application/dns-json"}
+    method: "GET",
+    headers: {"Accept": "application/dns-json"}
   }
 };
 
@@ -174,17 +174,10 @@ async function dohQuery(providerKey, name, type) {
   const prov = DOH_PROVIDERS[providerKey];
   if (!prov) throw new Error("Unknown DNS provider: " + providerKey);
 
-  let url, opts;
-  if (prov.method === "GET") {
-    url = prov.url + "?name=" + encodeURIComponent(name) + "&type=" + type;
-    opts = {method: "GET"};
-  } else {
-    url = prov.url;
-    opts = {
-      method: "POST",
-      headers: prov.headers,
-      body: JSON.stringify({Name: name, Type: type})
-    };
+  let url = prov.url + "?name=" + encodeURIComponent(name) + "&type=" + type;
+  const opts = {method: "GET"};
+  if (prov.headers) {
+    opts.headers = prov.headers;
   }
 
   const controller = new AbortController();
@@ -213,7 +206,7 @@ async function resolveTXT(providerKey, qname) {
       let raw = a.data;
       // Remove surrounding quotes if present, handle split chunks
       const parts = [];
-      const re /"((?:[^"\\]|\\.)*)"/g;
+      const re = /"((?:[^"\\]|\\.)*)"/g;
       let m;
       while ((m = re.exec(raw)) !== null) {
         parts.push(m[1].replace(/\\\\/g, "\\").replace(/\\"/g, '"'));
