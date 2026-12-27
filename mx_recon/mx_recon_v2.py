@@ -575,7 +575,7 @@ def format_text_report(report: DomainReport) -> str:
     else:
         spf_action = "present (no all)"
 
-    dkim_status = "USING DKIM" if report.dkim.found else "NO DKIM"
+    dkim_status = "USING DKIM" if report.dkim.found else "DKIM UNK"
 
     if not report.dmarc.found:
         dmarc_action = "NO DMARC"
