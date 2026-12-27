@@ -51,6 +51,7 @@ PROVIDER_DB: list[tuple[str, ProviderInfo]] = [
     (".pphosted.com", ProviderInfo("Proofpoint", "Email Defense", "security_gateway")),
     (".mimecast.com", ProviderInfo("Mimecast", "Email Security", "security_gateway")),
     (".ironport.com", ProviderInfo("Cisco", "IronPort / ESA", "security_gateway")),
+    (".iphmx.com", ProviderInfo("Cisco", "Secure Email", "security_gateway")),
     (".barracudanetworks.com", ProviderInfo("Barracuda", "Email Firewall", "security_gateway")),
     (".emailsrvr.com", ProviderInfo("Rackspace", "Email", "hosted_email")),
     (".secureserver.net", ProviderInfo("GoDaddy", "Email", "hosted_email")),
