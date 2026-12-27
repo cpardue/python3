@@ -599,7 +599,7 @@ function renderResults(domain, mxRecords, spf, dmarc, dkim, assessment) {
     else if (spf.allMechanism === "+") spfAction = "+all (pass all)";
     else spfAction = "present (no all)";
   }
-  const dkimStatus = dkim.found ? "USING DKIM" : "NO DKIM";
+  const dkimStatus = dkim.found ? "USING DKIM" : "DKIM UNK";
   let dmarcAction = "NO DMARC";
   if (dmarc.found) {
     dmarcAction = "p=" + (dmarc.p || "(not set)");
