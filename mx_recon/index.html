@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MX Recon Web Tool</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;background:#0d1117;color:#c9d1d9;line-height:1.6;min-height:100vh;display:flex;flex-direction:column}
+a{color:#58a6ff;text-decoration:none}
+a:hover{text-decoration:underline}
+.container{max-width:900px;width:100%;margin:0 auto;padding:20px}
+header{text-align:center;padding:30px 0 10px}
+header h1{font-size:1.8rem;color:#f0f6fc;margin-bottom:4px}
+header p{color:#8b949e;font-size:0.95rem}
+.search-bar{display:flex;gap:8px;margin:20px 0;flex-wrap:wrap}
+.search-bar input[type="text"]{flex:1;min-width:200px;padding:10px 14px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#c9d1d9;font-size:1rem;outline:none;transition:border-color .2s}
+.search-bar input[type="text"]:focus{border-color:#58a6ff}
+.search-bar select{padding:10px 12px;border:1px solid #30363d;border-radius:6px;background:#161b22;color:#c9d1d9;font-size:0.9rem;outline:none;cursor:pointer}
+.btn{padding:10px 24px;border:none;border-radius:6px;background:#238636;color:#fff;font-size:1rem;font-weight:600;cursor:pointer;transition:background .2s}
+.btn:hover{background:#2ea043}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.spinner{display:inline-block;width:18px;height:18px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.error-msg{background:#da36331a;border:1px solid #f85149;border-radius:6px;padding:12px 16px;color:#f85149;margin:12px 0}
+.results{margin-top:20px}
+.score-card{text-align:center;padding:30px 20px;background:#161b22;border:1px solid #30363d;border-radius:8px;margin-bottom:16px}
+.score-circle{display:inline-flex;align-items:center;justify-content:center;width:120px;height:120px;border-radius:50%;border:4px solid;font-size:2.2rem;font-weight:700;margin-bottom:8px}
+.grade-A{color:#3fb950;border-color:#3fb950}
+.grade-B{color:#58a6ff;border-color:#58a6ff}
+.grade-C{color:#d29922;border-color:#d29922}
+.grade-D{color:#f0883e;border-color:#f0883e}
+.grade-F{color:#f85149;border-color:#f85149}
+.score-label{font-size:1.1rem;color:#8b949e}
+.tldr-line{margin-top:10px;font-size:.92rem;color:#c9d1d9;line-height:1.5}
+.tldr-line .tldr-sep{color:#30363d;margin:0 6px}
+.tldr-ok{color:#3fb950}
+.tldr-warn{color:#d29922}
+.tldr-fail{color:#f85149}
+.section{background:#161b22;border:1px solid #30363d;border-radius:8px;margin-bottom:12px;overflow:hidden}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;cursor:pointer;user-select:none;transition:background .15s}
+.section-header:hover{background:#1c2128}
+.section-header h3{font-size:1rem;color:#f0f6fc}
+.section-header .badge{font-size:.75rem;padding:2px 8px;border-radius:12px;font-weight:600}
+.badge-green{background:#2ea0431a;color:#3fb950;border:1px solid #2ea043}
+.badge-red{background:#da36331a;color:#f85149;border:1px solid #da3633}
+.badge-yellow{background:#d299221a;color:#d29922;border:1px solid #d29922}
+.badge-blue{background:#388bfd1a;color:#58a6ff;border:1px solid #388bfd}
+.chevron{transition:transform .2s;color:#8b949e;font-size:.8rem}
+.chevron.open{transform:rotate(90deg)}
+.section-body{padding:0 16px 16px;display:none}
+.section-body.open{display:block}
+table{width:100%;border-collapse:collapse;margin-top:8px}
+th,td{text-align:left;padding:8px 12px;border-bottom:1px solid #21262d;font-size:.9rem}
+th{color:#8b949e;font-weight:600;font-size:.8rem;text-transform:uppercase}
+tr:last-child td{border-bottom:none}
+.detail-row{display:flex;padding:4px 0;font-size:.9rem;gap:8px}
+.detail-label{color:#8b949e;min-width:130px;flex-shrink:0}
+.detail-value{color:#c9d1d9;word-break:break-all}
+.raw-record{background:#0d1117;border:1px solid #30363d;border-radius:4px;padding:10px 12px;font-family:'SFMono-Regular',Consolas,'Liberation Mono',Menlo,monospace;font-size:.82rem;color:#c9d1d9;word-break:break-all;margin:8px 0;white-space:pre-wrap}
+.factors-list{list-style:none;padding:0}
+.factors-list li{padding:6px 0;border-bottom:1px solid #21262d;font-size:.9rem;display:flex;align-items:center;gap:8px}
+.factors-list li:last-child{border-bottom:none}
+.factor-icon{font-size:.75rem;flex-shrink:0}
+footer{text-align:center;padding:30px 20px;color:#484f58;font-size:.82rem;margin-top:auto;border-top:1px solid #21262d}
+footer a{color:#58a6ff}
+@media(max-width:600px){
+  .search-bar{flex-direction:column}
+  .search-bar input[type="text"],.search-bar select,.btn{width:100%}
+  .score-circle{width:90px;height:90px;font-size:1.6rem}
+  .detail-row{flex-direction:column;gap:2px}
+  th,td{padding:6px 8px;font-size:.82rem}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>&#128269; MX Recon Web Tool</h1>
+<p>Email DNS Reconnaissance &mdash; MX, SPF, DMARC &amp; DKIM analysis via DNS-over-HTTPS</p>
+</header>
+
+<div class="search-bar">
+<input type="text" id="domainInput" placeholder="Enter domain (e.g. google.com)" autocomplete="off" spellcheck="false">
+<select id="providerSelect">
+<option value="cloudflare">Cloudflare</option>
+<option value="google">Google</option>
+<option value="quad9">Quad9</option>
+</select>
+<button class="btn" id="scanBtn" onclick="runScan()">Scan</button>
+</div>
+
+<div id="errorBox" style="display:none"></div>
+
+<div id="results" class="results" style="display:none"></div>
+</div>
+
+<footer>
+<p>Built by <a href="https://github.com/cpardue" target="_blank" rel="noopener">Chris Pardue</a> &mdash; All DNS queries are performed client-side via DNS-over-HTTPS. No data is stored or transmitted to any server.</p>
+</footer>
+
+<script>
+// ── Configuration ────────────────────────────────────────────────────────
+const DKIM_SELECTORS = [
+  "default","google","selector1","selector2","k1","k2",
+  "mail","email","dkim","s1","s2","fm1","fm2"
+];
+const MAX_DNS_LOOKUPS_SPF = 10;
+
+const DOH_PROVIDERS = {
+  cloudflare: {
+    name: "Cloudflare",
+    url: "https://cloudflare-dns.com/dns-query",
+    method: "GET",
+    headers: {"Accept": "application/dns-json"}
+  },
+  google: {
+    name: "Google",
+    url: "https://dns.google/resolve",
+    method: "GET"
+  },
+  quad9: {
+    name: "Quad9",
+    url: "https://dns.quad9.net:5053/dns-query",
+    method: "GET",
+    headers: {"Accept": "application/dns-json"}
+  }
+};
+
+// ── Provider Database (43 entries from mx_recon_v2.py) ───────────────────
+const PROVIDER_DB = [
+  ["aspmx.l.google.com",{name:"Google",product:"Workspace",category:"cloud_email"}],
+  ["alt1.aspmx.l.google.com",{name:"Google",product:"Workspace",category:"cloud_email"}],
+  ["smtp.google.com",{name:"Google",product:"Workspace",category:"cloud_email"}],
+  [".mail.protection.outlook.com",{name:"Microsoft",product:"Microsoft 365 / EOP",category:"cloud_email"}],
+  [".olc.protection.outlook.com",{name:"Microsoft",product:"Exchange Online",category:"cloud_email"}],
+  [".gslb.pphosted.com",{name:"Proofpoint",product:"Email Defense",category:"security_gateway"}],
+  [".pphosted.com",{name:"Proofpoint",product:"Email Defense",category:"security_gateway"}],
+  [".mimecast.com",{name:"Mimecast",product:"Email Security",category:"security_gateway"}],
+  [".ironport.com",{name:"Cisco",product:"IronPort / ESA",category:"security_gateway"}],
+  [".barracudanetworks.com",{name:"Barracuda",product:"Email Firewall",category:"security_gateway"}],
+  [".emailsrvr.com",{name:"Rackspace",product:"Email",category:"hosted_email"}],
+  [".secureserver.net",{name:"GoDaddy",product:"Email",category:"hosted_email"}],
+  [".zoho.com",{name:"Zoho",product:"Mail",category:"cloud_email"}],
+  [".fastmail.com",{name:"Fastmail",product:"Business Email",category:"cloud_email"}],
+  [".messagingengine.com",{name:"Fastmail",product:"Email Platform",category:"cloud_email"}],
+  [".mail.amazon.com",{name:"Amazon",product:"WorkMail",category:"cloud_email"}],
+  [".inbound-smtp.us-east-1.amazonaws.com",{name:"Amazon",product:"SES",category:"cloud_email"}],
+  [".spamtitan.com",{name:"SpamTitan",product:"Email Filtering",category:"security_gateway"}],
+  [".icewarp.net",{name:"IceWarp",product:"Email Server",category:"hosted_email"}],
+  [".cloudflare-emailsecurity.net",{name:"Cloudflare",product:"Area 1 Email Security",category:"security_gateway"}],
+  [".broadcloud.com",{name:"Broadcloud",product:"Email Security",category:"security_gateway"}],
+  [".messagelabs.com",{name:"Symantec",product:"Email Security",category:"security_gateway"}],
+  [".zixmail.com",{name:"OpenText/Zix",product:"Email Encryption",category:"cloud_email"}],
+  [".trendmicro.com",{name:"Trend Micro",product:"Email Security",category:"security_gateway"}],
+  [".mailgun.org",{name:"Mailgun",product:"Email API",category:"transactional_email"}],
+  [".sendgrid.net",{name:"SendGrid",product:"Email API",category:"transactional_email"}],
+  [".mailjet.com",{name:"Mailjet",product:"Email API",category:"transactional_email"}],
+  [".postmarkapp.com",{name:"Postmark",product:"Transactional Email",category:"transactional_email"}],
+  [".mandrillapp.com",{name:"Mandrill",product:"Transactional Email",category:"transactional_email"}],
+  [".perfora.net",{name:"IONOS/1&1",product:"Email",category:"hosted_email"}],
+  [".kasserver.com",{name:"IONOS/1&1",product:"Email",category:"hosted_email"}],
+  [".icloud.com",{name:"Apple",product:"iCloud Mail",category:"cloud_email"}],
+  [".protonmail.ch",{name:"Proton",product:"ProtonMail",category:"privacy_email"}],
+  [".proton.me",{name:"Proton",product:"ProtonMail",category:"privacy_email"}],
+  [".yahoodns.net",{name:"Yahoo",product:"Business Mail",category:"hosted_email"}],
+  [".titan.email",{name:"Titan",product:"Email",category:"hosted_email"}],
+  [".hostinger.com",{name:"Hostinger",product:"Email",category:"hosted_email"}],
+  [".bluehost.com",{name:"Bluehost",product:"Email",category:"hosted_email"}],
+  [".namecheap.com",{name:"Namecheap",product:"Email Hosting",category:"hosted_email"}],
+  [".cpanel.net",{name:"cPanel",product:"Web Host Email",category:"hosted_email"}],
+  [".mail.ovh.net",{name:"OVHcloud",product:"Email",category:"hosted_email"}],
+  [".dreamhost.com",{name:"DreamHost",product:"Email",category:"hosted_email"}],
+  [".hornetsecurity.com",{name:"HornetSecurity",product:"Email Security",category:"security_gateway"}]
+];
+
+// ── DoH Query Functions ──────────────────────────────────────────────────
+async function dohQuery(providerKey, name, type) {
+  const prov = DOH_PROVIDERS[providerKey];
+  if (!prov) throw new Error("Unknown DNS provider: " + providerKey);
+
+  let url = prov.url + "?name=" + encodeURIComponent(name) + "&type=" + type;
+  const opts = {method: "GET"};
+  if (prov.headers) {
+    opts.headers = prov.headers;
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 10000);
+  opts.signal = controller.signal;
+
+  try {
+    const resp = await fetch(url, opts);
+    clearTimeout(timeoutId);
+    if (!resp.ok) throw new Error("DNS provider returned HTTP " + resp.status);
+    return await resp.json();
+  } catch (e) {
+    clearTimeout(timeoutId);
+    if (e.name === "AbortError") throw new Error("DNS query timed out");
+    throw e;
+  }
+}
+
+async function resolveTXT(providerKey, qname) {
+  const data = await dohQuery(providerKey, qname, 16);
+  if (!data.Answer) return [];
+  return data.Answer
+    .filter(a => a.type === 16)
+    .map(a => {
+      // TXT data may be quoted strings; strip surrounding quotes and join chunks
+      let raw = a.data;
+      // Remove surrounding quotes if present, handle split chunks
+      const parts = [];
+      const re = /"((?:[^"\\]|\\.)*)"/g;
+      let m;
+      while ((m = re.exec(raw)) !== null) {
+        parts.push(m[1].replace(/\\\\/g, "\\").replace(/\\"/g, '"'));
+      }
+      return parts.length > 0 ? parts.join("") : raw.replace(/^"|"$/g, "");
+    });
+}
+
+async function resolveMX(providerKey, qname) {
+  const data = await dohQuery(providerKey, qname, 15);
+  if (!data.Answer) return [];
+  return data.Answer
+    .filter(a => a.type === 15)
+    .map(a => {
+      // MX data format: "priority hostname"
+      const parts = a.data.trim().split(/\s+/);
+      const pref = parseInt(parts[0], 10);
+      const host = (parts[1] || "").replace(/\.$/, "");
+      return {preference: pref, hostname: host, provider: identifyProvider(host)};
+    })
+    .sort((a, b) => a.preference - b.preference);
+}
+
+// ── Provider Identification ──────────────────────────────────────────────
+function identifyProvider(mxHost) {
+  const mx = mxHost.toLowerCase().replace(/\.$/, "");
+  for (const [pattern, info] of PROVIDER_DB) {
+    if (pattern.startsWith(".")) {
+      if (mx.endsWith(pattern)) return info;
+    } else {
+      if (mx === pattern || mx.startsWith(pattern + ".")) return info;
+    }
+  }
+  return null;
+}
+
+// ── SPF Parser ───────────────────────────────────────────────────────────
+function estimateSPFLookups(record) {
+  let lookups = 0;
+  const parts = record.split(/\s+/);
+  for (const part of parts) {
+    const p = part.toLowerCase();
+    if (p.startsWith("include:") || p.startsWith("redirect=")) {
+      lookups++;
+    } else if ((p.startsWith("a") && p.length > 1 && !"/:".includes(p[1])) ||
+               (p.startsWith("mx") && p.length > 1 && !"/:".includes(p[1]))) {
+      lookups++;
+    } else if (p.startsWith("exists")) {
+      lookups++;
+    }
+  }
+  return lookups;
+}
+
+function parseSPF(txtRecords) {
+  const result = {
+    found: false, record: "", version: "", redirect: "",
+    includes: [], allMechanism: "", macros: [],
+    ip4Count: 0, ip6Count: 0, mechanismsUsed: [], lookupCountEstimate: 0
+  };
+
+  let spfRecord = "";
+  for (const rec of txtRecords) {
+    if (rec.trim().toLowerCase().startsWith("v=spf1")) {
+      spfRecord = rec.trim();
+      break;
+    }
+  }
+  if (!spfRecord) return result;
+
+  result.found = true;
+  result.record = spfRecord;
+
+  const verMatch = spfRecord.match(/v=(\S+)/);
+  if (verMatch) result.version = verMatch[1];
+
+  // Tokenize respecting quotes
+  const terms = [];
+  let current = "";
+  let inQuotes = false;
+  for (const ch of spfRecord) {
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+      current += ch;
+    } else if (ch === " " && !inQuotes) {
+      if (current) terms.push(current);
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current) terms.push(current);
+
+  const macroRe = /%[vVsScchioOdpPttrqGlP]/g;
+  let allFound = false;
+
+  for (let i = 1; i < terms.length; i++) {
+    const term = terms[i];
+    const tl = term.toLowerCase();
+
+    if (tl.startsWith("redirect=")) {
+      result.redirect = term.split("=", 2)[1] || "";
+    } else if (tl.startsWith("include:")) {
+      result.includes.push(term.split(":", 2)[1] || "");
+    } else if (tl.includes("all") && term.length <= 5) {
+      const stripped = term.replace(/^[+\-~?]/, "").toLowerCase();
+      if (stripped === "all") {
+        allFound = true;
+        if (term.length > 3 && "+-~?".includes(term[0])) {
+          result.allMechanism = term[0];
+        } else {
+          result.allMechanism = "+";
+        }
+      }
+    } else if (tl.startsWith("ip4:")) {
+      result.ip4Count++;
+    } else if (tl.startsWith("ip6:")) {
+      result.ip6Count++;
+    }
+
+    // Track mechanisms used
+    for (const prefix of ["a","mx","ptr","exists","exp","include","redirect"]) {
+      if (tl.startsWith(prefix) && term.length > prefix.length) {
+        const nextCh = term[prefix.length];
+        if (!"/:.=".includes(nextCh) || prefix === "include" || prefix === "redirect") {
+          if (!result.mechanismsUsed.includes(prefix)) {
+            result.mechanismsUsed.push(prefix);
+          }
+        }
+      }
+    }
+
+    // Macros
+    const macroMatches = term.match(macroRe);
+    if (macroMatches) {
+      for (const m of macroMatches) {
+        if (!result.macros.includes(m)) result.macros.push(m);
+      }
+    }
+  }
+
+  if (!allFound) result.allMechanism = "";
+  result.lookupCountEstimate = estimateSPFLookups(spfRecord);
+  return result;
+}
+
+// ── DMARC Parser ─────────────────────────────────────────────────────────
+function parseDMARCTags(record) {
+  const tags = {};
+  for (const part of record.split(";")) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const eqIdx = trimmed.indexOf("=");
+    if (eqIdx !== -1) {
+      const key = trimmed.substring(0, eqIdx).trim().toLowerCase();
+      const value = trimmed.substring(eqIdx + 1).trim();
+      tags[key] = value;
+    }
+  }
+  return tags;
+}
+
+function parseDMARC(txtRecords) {
+  const result = {
+    found: false, record: "", version: "", p: "", sp: "",
+    adkim: "", aspf: "", pct: 100, rua: [], ruf: []
+  };
+
+  let dmarcRecord = "";
+  for (const rec of txtRecords) {
+    if (rec.trim().toLowerCase().startsWith("v=dmarc")) {
+      dmarcRecord = rec.trim();
+      break;
+    }
+  }
+  if (!dmarcRecord) return result;
+
+  result.found = true;
+  result.record = dmarcRecord;
+  const tags = parseDMARCTags(dmarcRecord);
+
+  result.version = tags["v"] || "";
+  result.p = (tags["p"] || "").toLowerCase();
+  result.sp = (tags["sp"] || "").toLowerCase() || result.p;
+  result.adkim = (tags["adkim"] || "").toLowerCase();
+  result.aspf = (tags["aspf"] || "").toLowerCase();
+
+  const pctVal = parseInt(tags["pct"], 10);
+  result.pct = isNaN(pctVal) ? 100 : pctVal;
+
+  if (tags["rua"]) {
+    result.rua = tags["rua"].split(",").map(s => s.trim()).filter(Boolean);
+  }
+  if (tags["ruf"]) {
+    result.ruf = tags["ruf"].split(",").map(s => s.trim()).filter(Boolean);
+  }
+
+  return result;
+}
+
+// ── DKIM Checker ─────────────────────────────────────────────────────────
+async function checkDKIM(providerKey, domain) {
+  for (const selector of DKIM_SELECTORS) {
+    const qname = selector + "._domainkey." + domain;
+    try {
+      const txtRecords = await resolveTXT(providerKey, qname);
+      if (txtRecords.length > 0) {
+        for (const rec of txtRecords) {
+          if (rec.toLowerCase().includes("v=dkim1")) {
+            return {found: true, selector: selector, record: rec.trim(), domainTried: qname};
+          }
+        }
+      }
+    } catch (e) {
+      // Continue to next selector on error
+    }
+  }
+  return {found: false, selector: "", record: "", domainTried: ""};
+}
+
+// ── Security Assessment ──────────────────────────────────────────────────
+function assessSecurity(mxRecords, spf, dmarc, dkim) {
+  let score = 0;
+  const factors = [];
+
+  // MX presence (20 points)
+  if (mxRecords.length > 0) {
+    score += 20;
+    factors.push({text: "+20: MX records present", positive: true});
+  } else {
+    factors.push({text: "+0: No MX records found", positive: false});
+  }
+
+  // SPF all mechanism (30 points max)
+  if (!spf.found) {
+    factors.push({text: "+0: No SPF record found", positive: false});
+  } else if (spf.allMechanism === "-") {
+    score += 30;
+    factors.push({text: "+30: SPF hard fail (-all)", positive: true});
+  } else if (spf.allMechanism === "~") {
+    score += 25;
+    factors.push({text: "+25: SPF soft fail (~all)", positive: true});
+  } else if (spf.allMechanism === "?") {
+    score += 10;
+    factors.push({text: "+10: SPF neutral (?all)", positive: true});
+  } else if (spf.allMechanism === "+") {
+    score += 5;
+    factors.push({text: "+5: SPF pass all (+all) - insecure", positive: false});
+  } else {
+    score += 5;
+    factors.push({text: "+5: SPF present but no 'all' mechanism", positive: false});
+  }
+
+  // SPF lookup limit (10 points)
+  if (spf.found) {
+    if (spf.lookupCountEstimate <= MAX_DNS_LOOKUPS_SPF) {
+      score += 10;
+      factors.push({text: "+10: SPF lookups within limit (" + spf.lookupCountEstimate + "/" + MAX_DNS_LOOKUPS_SPF + ")", positive: true});
+    } else {
+      score -= 5;
+      factors.push({text: "-5: SPF lookups exceed limit (" + spf.lookupCountEstimate + "/" + MAX_DNS_LOOKUPS_SPF + ")", positive: false});
+    }
+  }
+
+  // DMARC policy (25 points max)
+  if (!dmarc.found) {
+    factors.push({text: "+0: No DMARC record found", positive: false});
+  } else if (dmarc.p === "reject") {
+    score += 25;
+    factors.push({text: "+25: DMARC policy=reject", positive: true});
+  } else if (dmarc.p === "quarantine") {
+    score += 18;
+    factors.push({text: "+18: DMARC policy=quarantine", positive: true});
+  } else if (dmarc.p === "none") {
+    score += 8;
+    factors.push({text: "+8: DMARC policy=none (monitoring only)", positive: true});
+  } else {
+    score += 5;
+    factors.push({text: "+5: DMARC present with unknown policy '" + dmarc.p + "'", positive: false});
+  }
+
+  // DMARC rua (10 points)
+  if (dmarc.found && dmarc.rua.length > 0) {
+    score += 10;
+    factors.push({text: "+10: DMARC aggregate reporting (rua) configured", positive: true});
+  } else {
+    factors.push({text: "+0: No DMARC rua (aggregate reports)", positive: false});
+  }
+
+  // DKIM presence (5 points)
+  if (dkim.found) {
+    score += 5;
+    factors.push({text: "+5: DKIM record found (selector: " + dkim.selector + ")", positive: true});
+  } else {
+    factors.push({text: "+0: No DKIM record found with common selectors", positive: false});
+  }
+
+  score = Math.max(0, Math.min(100, score));
+
+  let grade;
+  if (score >= 90) grade = "A";
+  else if (score >= 80) grade = "B";
+  else if (score >= 70) grade = "C";
+  else if (score >= 60) grade = "D";
+  else grade = "F";
+
+  return {score, grade, factors};
+}
+
+// ── Main Scan Function ───────────────────────────────────────────────────
+async function runScan() {
+  const input = document.getElementById("domainInput");
+  const domain = input.value.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/\.$/, "");
+  if (!domain) {
+    showError("Please enter a domain name.");
+    return;
+  }
+
+  const providerKey = document.getElementById("providerSelect").value;
+  const btn = document.getElementById("scanBtn");
+  const errorBox = document.getElementById("errorBox");
+  const resultsDiv = document.getElementById("results");
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Scanning...';
+  errorBox.style.display = "none";
+  resultsDiv.style.display = "none";
+  resultsDiv.innerHTML = "";
+
+  try {
+    // Run MX, SPF/TXT, and DMARC in parallel
+    const [mxRecords, txtRecords, dmarcTxt] = await Promise.all([
+      resolveMX(providerKey, domain),
+      resolveTXT(providerKey, domain),
+      resolveTXT(providerKey, "_dmarc." + domain)
+    ]);
+
+    // DKIM check is sequential (tries selectors one by one)
+    const dkimResult = await checkDKIM(providerKey, domain);
+
+    const spf = parseSPF(txtRecords);
+    const dmarc = parseDMARC(dmarcTxt);
+    const assessment = assessSecurity(mxRecords, spf, dmarc, dkimResult);
+
+    renderResults(domain, mxRecords, spf, dmarc, dkimResult, assessment);
+  } catch (e) {
+    showError("Scan failed: " + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Scan";
+  }
+}
+
+function showError(msg) {
+  const box = document.getElementById("errorBox");
+  box.innerHTML = msg;
+  box.className = "error-msg";
+  box.style.display = "block";
+}
+
+// ── Results Renderer ─────────────────────────────────────────────────────
+function escHtml(s) {
+  const d = document.createElement("div");
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function renderResults(domain, mxRecords, spf, dmarc, dkim, assessment) {
+  const resultsDiv = document.getElementById("results");
+  let html = "";
+
+  // Score Card
+  html += '<div class="score-card">';
+  html += '<div class="score-circle grade-' + assessment.grade + '">' + assessment.score + '</div>';
+  html += '<div class="score-label">Grade: <strong>' + assessment.grade + '</strong> &mdash; ' + escHtml(domain) + '</div>';
+
+  // TL;DR summary line
+  const providerName = mxRecords.length > 0 && mxRecords[0].provider ? mxRecords[0].provider.name : "Unknown";
+  let spfAction = "NO SPF";
+  if (spf.found) {
+    if (spf.allMechanism === "-") spfAction = "-all (hard fail)";
+    else if (spf.allMechanism === "~") spfAction = "~all (soft fail)";
+    else if (spf.allMechanism === "?") spfAction = "?all (neutral)";
+    else if (spf.allMechanism === "+") spfAction = "+all (pass all)";
+    else spfAction = "present (no all)";
+  }
+  const dkimStatus = dkim.found ? "USING DKIM" : "NO DKIM";
+  let dmarcAction = "NO DMARC";
+  if (dmarc.found) {
+    dmarcAction = "p=" + (dmarc.p || "(not set)");
+  }
+  const spfClass = !spf.found ? "tldr-fail" : spf.allMechanism === "-" ? "tldr-ok" : spf.allMechanism === "~" ? "tldr-warn" : "tldr-fail";
+  const dkimClass = dkim.found ? "tldr-ok" : "tldr-fail";
+  const dmarcClass = !dmarc.found ? "tldr-fail" : dmarc.p === "reject" ? "tldr-ok" : dmarc.p === "quarantine" ? "tldr-warn" : "tldr-fail";
+  html += '<div class="tldr-line">';
+  html += '<strong>' + escHtml(providerName) + '</strong>';
+  html += '<span class="tldr-sep">|</span> SPF: <span class="' + spfClass + '">' + escHtml(spfAction) + '</span>';
+  html += '<span class="tldr-sep">|</span> <span class="' + dkimClass + '">' + escHtml(dkimStatus) + '</span>';
+  html += '<span class="tldr-sep">|</span> DMARC: <span class="' + dmarcClass + '">' + escHtml(dmarcAction) + '</span>';
+  html += '</div>';
+
+  html += '</div>';
+
+  // Scoring Factors
+  html += buildSection("Scoring Factors", "factors", true,
+    '<ul class="factors-list">' +
+    assessment.factors.map(f =>
+      '<li><span class="factor-icon">' + (f.positive ? '&#9989;' : '&#10060;') + '</span>' + escHtml(f.text) + '</li>'
+    ).join("") + '</ul>'
+  );
+
+  // MX Records
+  let mxBadge = mxRecords.length > 0
+    ? '<span class="badge badge-green">' + mxRecords.length + ' record' + (mxRecords.length > 1 ? 's' : '') + '</span>'
+    : '<span class="badge badge-red">None found</span>';
+  let mxBody = "";
+  if (mxRecords.length > 0) {
+    mxBody += '<table><thead><tr><th>Priority</th><th>Hostname</th><th>Provider</th></tr></thead><tbody>';
+    for (const mx of mxRecords) {
+      const prov = mx.provider ? escHtml(mx.provider.name + " — " + mx.provider.product) : '<span style="color:#8b949e">Unknown</span>';
+      mxBody += '<tr><td>' + mx.preference + '</td><td>' + escHtml(mx.hostname) + '</td><td>' + prov + '</td></tr>';
+    }
+    mxBody += '</tbody></table>';
+  } else {
+    mxBody = '<p style="color:#8b949e">No MX records found for this domain.</p>';
+  }
+  html += buildSection("MX Records", "mx", false, mxBadge, mxBody);
+
+  // SPF Record
+  let spfBadge = spf.found
+    ? '<span class="badge badge-' + (spf.allMechanism === "-" ? "green" : spf.allMechanism === "~" ? "yellow" : "red") + '">Found</span>'
+    : '<span class="badge badge-red">Not found</span>';
+  let spfBody = "";
+  if (spf.found) {
+    spfBody += '<div class="raw-record">' + escHtml(spf.record) + '</div>';
+    spfBody += detailRow("Version", spf.version);
+    spfBody += detailRow("All Mechanism", spf.allMechanism || "(none)");
+    if (spf.redirect) spfBody += detailRow("Redirect", spf.redirect);
+    if (spf.includes.length > 0) spfBody += detailRow("Includes", spf.includes.join(", "));
+    spfBody += detailRow("IP4 Count", String(spf.ip4Count));
+    spfBody += detailRow("IP6 Count", String(spf.ip6Count));
+    if (spf.macros.length > 0) spfBody += detailRow("Macros", spf.macros.join(", "));
+    if (spf.mechanismsUsed.length > 0) spfBody += detailRow("Mechanisms", spf.mechanismsUsed.join(", "));
+    spfBody += detailRow("Est. Lookups", spf.lookupCountEstimate + " (limit: " + MAX_DNS_LOOKUPS_SPF + ")");
+  } else {
+    spfBody = '<p style="color:#8b949e">No SPF record found.</p>';
+  }
+  html += buildSection("SPF Record", "spf", false, spfBadge, spfBody);
+
+  // DMARC Record
+  let dmarcBadge = dmarc.found
+    ? '<span class="badge badge-' + (dmarc.p === "reject" ? "green" : dmarc.p === "quarantine" ? "yellow" : "red") + '">p=' + escHtml(dmarc.p || "?") + '</span>'
+    : '<span class="badge badge-red">Not found</span>';
+  let dmarcBody = "";
+  if (dmarc.found) {
+    dmarcBody += '<div class="raw-record">' + escHtml(dmarc.record) + '</div>';
+    dmarcBody += detailRow("Version", dmarc.version);
+    dmarcBody += detailRow("Policy (p)", dmarc.p || "(not set)");
+    dmarcBody += detailRow("Subdomain (sp)", dmarc.sp || "(inherits p)");
+    dmarcBody += detailRow("ADKIM", dmarc.adkim || "(default: r)");
+    dmarcBody += detailRow("ASPF", dmarc.aspf || "(default: r)");
+    dmarcBody += detailRow("Pct", dmarc.pct + "%");
+    dmarcBody += detailRow("RUA", dmarc.rua.length > 0 ? dmarc.rua.join(", ") : "(not configured)");
+    if (dmarc.ruf.length > 0) dmarcBody += detailRow("RUF", dmarc.ruf.join(", "));
+  } else {
+    dmarcBody = '<p style="color:#8b949e">No DMARC record found.</p>';
+  }
+  html += buildSection("DMARC Record", "dmarc", false, dmarcBadge, dmarcBody);
+
+  // DKIM Record
+  let dkimBadge = dkim.found
+    ? '<span class="badge badge-green">Found (' + escHtml(dkim.selector) + ')</span>'
+    : '<span class="badge badge-red">Not found</span>';
+  let dkimBody = "";
+  if (dkim.found) {
+    dkimBody += detailRow("Selector", dkim.selector);
+    dkimBody += detailRow("Queried", dkim.domainTried);
+    const displayRec = dkim.record.length > 150 ? dkim.record.substring(0, 150) + "..." : dkim.record;
+    dkimBody += '<div class="raw-record">' + escHtml(displayRec) + '</div>';
+  } else {
+    dkimBody = '<p style="color:#8b949e">No DKIM record found (tried ' + DKIM_SELECTORS.length + ' common selectors).</p>';
+  }
+  html += buildSection("DKIM Record", "dkim", false, dkimBadge, dkimBody);
+
+  resultsDiv.innerHTML = html;
+  resultsDiv.style.display = "block";
+
+  // Attach toggle handlers
+  resultsDiv.querySelectorAll(".section-header").forEach(hdr => {
+    hdr.addEventListener("click", function() {
+      const body = this.nextElementSibling;
+      const chevron = this.querySelector(".chevron");
+      body.classList.toggle("open");
+      chevron.classList.toggle("open");
+    });
+  });
+}
+
+function buildSection(title, id, defaultOpen, badgeOrBody, bodyContent) {
+  let badge = "";
+  let body = "";
+  if (bodyContent !== undefined) {
+    badge = badgeOrBody;
+    body = bodyContent;
+  } else {
+    // factors section: badgeOrBody is the body HTML, no badge
+    body = badgeOrBody;
+  }
+  const openClass = defaultOpen ? " open" : "";
+  return '<div class="section">' +
+    '<div class="section-header"><h3>' + escHtml(title) + '</h3><div style="display:flex;align-items:center;gap:8px">' + badge + '<span class="chevron' + (defaultOpen ? " open" : "") + '">&#9654;</span></div></div>' +
+    '<div class="section-body' + openClass + '">' + body + '</div>' +
+    '</div>';
+}
+
+function detailRow(label, value) {
+  return '<div class="detail-row"><span class="detail-label">' + escHtml(label) + ':</span><span class="detail-value">' + escHtml(value) + '</span></div>';
+}
+
+// ── Event Handlers ───────────────────────────────────────────────────────
+document.getElementById("domainInput").addEventListener("keydown", function(e) {
+  if (e.key === "Enter") runScan();
+});
+</script>
+</body>
+</html>
