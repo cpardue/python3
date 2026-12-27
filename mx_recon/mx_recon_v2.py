@@ -555,6 +555,33 @@ def format_text_report(report: DomainReport) -> str:
     lines.append("")
     lines.append("  SECURITY POSTURE SUMMARY")
     lines.append(f"  Score: {report.assessment.score}/100  Grade: {report.assessment.grade}")
+
+    # TL;DR summary line
+    provider_name = "Unknown"
+    if report.mx_records and report.mx_records[0].provider:
+        provider_name = report.mx_records[0].provider.name
+
+    if not report.spf.found:
+        spf_action = "NO SPF"
+    elif report.spf.all_mechanism == "-":
+        spf_action = "-all (hard fail)"
+    elif report.spf.all_mechanism == "~":
+        spf_action = "~all (soft fail)"
+    elif report.spf.all_mechanism == "?":
+        spf_action = "?all (neutral)"
+    elif report.spf.all_mechanism == "+":
+        spf_action = "+all (pass all)"
+    else:
+        spf_action = "present (no all)"
+
+    dkim_status = "USING DKIM" if report.dkim.found else "NO DKIM"
+
+    if not report.dmarc.found:
+        dmarc_action = "NO DMARC"
+    else:
+        dmarc_action = f"p={report.dmarc.p or '(not set)'}"
+
+    lines.append(f"  TL;DR: {provider_name} | SPF: {spf_action} | {dkim_status} | DMARC: {dmarc_action}")
     lines.append(thin_sep)
     for factor in report.assessment.factors:
         lines.append(f"    {factor}")
